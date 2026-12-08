@@ -4,7 +4,10 @@
 // Writes one deterministic BTC call for tomorrow (9 December 2026) to
 // /output/entry.txt. Node 22 stdlib only. No network, no randomness, no
 // clock reads — the call is a frozen constant, so every run produces the
-// exact same bytes.
+// exact same bytes. Before writing, a runtime self-check validates the
+// call (1–400 characters, 1–2 sentences, non-blank, no surrounding
+// whitespace) and aborts with a non-zero exit instead of writing output
+// that fails the competition's gates.
 
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,8 +28,45 @@ const CALL =
   "unleashes fresh risk appetite after the sharp rebound from $40,833. " +
   "This call is dead if BTC closes the day below $45,000.";
 
+// Runtime self-check: refuse to write an invalid call instead of blindly
+// writing a constant. The competition requires exactly one text of
+// 1–400 characters, 1–2 sentences, and non-blank content; any failure is
+// a hard error (exit code 1, message on stderr) so no bad output is
+// ever produced.
+function countSentences(text: string): number {
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return sentences.length;
+}
+
+function validateCall(text: string): void {
+  const length = [...text].length; // UTF-8 code points, not bytes
+  if (text.trim().length === 0) {
+    throw new Error("call must not be blank or whitespace-only");
+  }
+  if (text !== text.trim()) {
+    throw new Error("call must not start or end with whitespace");
+  }
+  if (length < 1 || length > 400) {
+    throw new Error(`call length ${length} is outside the 1–400 character range`);
+  }
+  const sentences = countSentences(text);
+  if (sentences < 1 || sentences > 2) {
+    throw new Error(`call has ${sentences} sentences, expected 1–2`);
+  }
+}
+
 const OUT_DIR = "/output";
 const OUT_FILE = join(OUT_DIR, "entry.txt");
+
+try {
+  validateCall(CALL);
+} catch (err) {
+  console.error(`error: invalid call — ${(err as Error).message}`);
+  process.exit(1);
+}
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT_FILE, CALL, "utf8");

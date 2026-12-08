@@ -18,7 +18,7 @@ On the morning of 8 December 2026 (Binance) BTC traded near $47,700, having clos
 
 ## How it works
 
-`main.ts` (Node 22, standard library only) writes the call — a frozen constant — to `/output/entry.txt`. No network access, no randomness, no clock reads, so the output is byte-identical on every run.
+`main.ts` (Node 22, standard library only) writes the call — a frozen constant — to `/output/entry.txt`. No network access, no randomness, no clock reads, so the output is byte-identical on every run. Before writing, the program runs a runtime self-check on the call: it must be 1–400 characters (UTF-8 code points), exactly 1–2 sentences, non-blank, and free of leading/trailing whitespace. If any gate fails, the program exits non-zero with an error on stderr and writes nothing — an invalid call can never reach `/output/entry.txt`.
 
 ```sh
 node main.ts
